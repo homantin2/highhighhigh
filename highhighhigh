@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Rocket Command</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b0c10;
+            color: #66fcf1;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+        #game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #1f2833;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(102, 252, 241, 0.3);
+            position: relative;
+            z-index: 10;
+        }
+        input[type="number"] {
+            padding: 10px;
+            font-size: 18px;
+            border-radius: 5px;
+            border: none;
+            text-align: center;
+            width: 150px;
+            margin-bottom: 15px;
+        }
+        button {
+            background-color: #45a29e;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #66fcf1; color: #0b0c10; }
+        .hidden { display: none; }
+        
+        /* Rocket Animation Area */
+        #launch-pad {
+            height: 300px;
+            position: relative;
+            background: linear-gradient(to bottom, #000000, #1f2833);
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+            border: 2px solid #45a29e;
+        }
+        #rocket {
+            font-size: 50px;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: bottom 0.5s ease-out;
+        }
+        #stats { font-size: 20px; margin-top: 20px; font-weight: bold; }
+        .feedback { font-size: 18px; margin: 10px 0; min-height: 24px;}
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- START SCREEN -->
+        <div id="start-screen">
+            <h1>🚀 Math Rocket Command 🚀</h1>
+            <p>Answer 5 math questions to fuel your rocket.</p>
+            <p>Every correct answer gives you 20 units of fuel!</p>
+            <button onclick="startGame()">Start fueling!</button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-screen" class="hidden">
+            <h2>Question <span id="q-num">1</span> of 5</h2>
+            <h1 id="question-text">5 + 5 = ?</h1>
+            <input type="number" id="answer-input" placeholder="Your answer" onkeypress="handleEnter(event)">
+            <br>
+            <button onclick="submitAnswer()">Submit</button>
+            <div id="feedback" class="feedback"></div>
+            <p>Current Fuel: <span id="current-fuel">0</span></p>
+        </div>
+
+        <!-- LAUNCH SCREEN -->
+        <div id="launch-screen" class="hidden">
+            <h2 id="launch-status">Preparing for launch...</h2>
+            <div id="launch-pad">
+                <div id="rocket">🚀</div>
+            </div>
+            <div id="stats">
+                Fuel: <span id="flight-fuel">0</span> | Altitude: <span id="altitude">0</span> m
+            </div>
+            <br>
+            <button id="restart-btn" class="hidden" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let currentQuestion = 1;
+        let fuel = 0;
+        let expectedAnswer = 0;
+        let altitude = 0;
+
+        function generateQuestion() {
+            const ops = ['+', '-', '*'];
+            const op = ops[Math.floor(Math.random() * ops.length)];
+            let a, b;
+
+            if (op === '+') {
+                a = Math.floor(Math.random() * 41) + 10;
+                b = Math.floor(Math.random() * 41) + 10;
+                expectedAnswer = a + b;
+            } else if (op === '-') {
+                a = Math.floor(Math.random() * 31) + 20;
+                b = Math.floor(Math.random() * 20) + 1;
+                expectedAnswer = a - b;
+            } else {
+                a = Math.floor(Math.random() * 11) + 2;
+                b = Math.floor(Math.random() * 9) + 2;
+                expectedAnswer = a * b;
+            }
+            
+            document.getElementById('question-text').innerText = `${a} ${op} ${b} = ?`;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').focus();
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            generateQuestion();
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') submitAnswer();
+        }
+
+        function submitAnswer() {
+            const input = document.getElementById('answer-input').value;
+            const feedback = document.getElementById('feedback');
+            
+            if (input === '') return;
+
+            if (parseInt(input) === expectedAnswer) {
+                fuel += 20;
+                feedback.innerText = "✅ Correct! +20 Fuel.";
+                feedback.style.color = "#66fcf1";
+            } else {
+                feedback.innerText = `❌ Incorrect! The answer was ${expectedAnswer}.`;
+                feedback.style.color = "#ff6f69";
+            }
+
+            document.getElementById('current-fuel').innerText = fuel;
+            currentQuestion++;
+
+            setTimeout(() => {
+                feedback.innerText = "";
+                if (currentQuestion <= 5) {
+                    document.getElementById('q-num').innerText = currentQuestion;
+                    generateQuestion();
+                } else {
+                    startLaunchSequence();
+                }
+            }, 1500);
+        }
+
+        function startLaunchSequence() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('launch-screen').classList.remove('hidden');
+            document.getElementById('flight-fuel').innerText = fuel;
+
+            const status = document.getElementById('launch-status');
+            
+            if (fuel === 0) {
+                status.innerText = "Houston, we have a problem. 0 Fuel. Launch Aborted!";
+                status.style.color = "#ff6f69";
+                document.getElementById('restart-btn').classList.remove('hidden');
+                return;
+            }
+
+            let countdown = 3;
+            status.innerText = `T-Minus ${countdown}...`;
+            
+            const countInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    status.innerText = `T-Minus ${countdown}...`;
+                } else {
+                    clearInterval(countInterval);
+                    status.innerText = "LIFT OFF! 🚀";
+                    flyRocket();
+                }
+            }, 1000);
+        }
+
+        function flyRocket() {
+            const rocket = document.getElementById('rocket');
+            let rocketHeight = 10;
+
+            const flightInterval = setInterval(() => {
+                if (fuel > 0) {
+                    fuel -= 10;
+                    altitude += Math.floor(Math.random() * 101) + 50; // Random gain 50-150
+                    
+                    // Move rocket visually
+                    if (rocketHeight < 220) rocketHeight += 20; 
+                    rocket.style.bottom = rocketHeight + "px";
+
+                    document.getElementById('flight-fuel').innerText = fuel;
+                    document.getElementById('altitude').innerText = altitude;
+                } else {
+                    clearInterval(flightInterval);
+                    document.getElementById('launch-status').innerText = "✨ OUT OF FUEL ✨";
+                    
+                    setTimeout(() => {
+                        let msg = altitude > 500 ? "Excellent flight, Commander!" : "Keep practicing your math!";
+                        document.getElementById('launch-status').innerText = `Max Altitude: ${altitude}m. ${msg}`;
+                        document.getElementById('restart-btn').classList.remove('hidden');
+                    }, 1500);
+                }
+            }, 500);
+        }
+    </script>
+</body>
+</html>
